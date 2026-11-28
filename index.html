@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<link rel="icon" href="data:,"/>
+<title>pi-action Guide — Pi Coding Agent in GitHub Actions</title>
+<style>
+:root{
+  --bg:#f6f4ef; --surface:#fffdf8; --surface2:#efe9dd; --ink:#1c1a15; --muted:#6b6558;
+  --line:#ddd5c3; --accent:#b45309; --accent-ink:#92400e; --green:#166534; --green-bg:#dcfce7;
+  --red:#991b1b; --red-bg:#fee2e2; --code-bg:#1c1917; --code-ink:#e7e5e4; --code-dim:#a8a29e;
+  --amber-bg:#fef3c7; --radius:14px;
+  --font: "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  --sans: system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono: ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#16130f; --surface:#201c16; --surface2:#2a251d; --ink:#ece7db; --muted:#a89f8d;
+    --line:#3d362a; --accent:#f59e0b; --accent-ink:#fbbf24; --green:#4ade80; --green-bg:#14532d;
+    --red:#fca5a5; --red-bg:#450a0a; --amber-bg:#451a03; --code-bg:#0c0a09; }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{transition:none!important} }
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;font-size:16px}
+a{color:var(--accent-ink);text-underline-offset:3px}
+button,[role="button"],select,summary,input:not([type="checkbox"]){min-height:2.25rem}
+.wrap{max-width:1060px;margin:0 auto;padding:0 20px 72px}
+h1,h2,h3{font-family:var(--font);line-height:1.15;margin:0}
+h2{font-size:clamp(1.6rem,3.4vw,2.2rem);margin-bottom:10px}
+h3{font-size:1.15rem}
+p{margin:0 0 12px}
+.muted{color:var(--muted)} .small{font-size:.88rem}
+section{margin-top:56px}
+.kicker{font-family:var(--mono);font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-ink);margin-bottom:8px}
+/* hero */
+.hero{padding:52px 0 8px}
+.hero h1{font-size:clamp(2.4rem,6vw,4rem);letter-spacing:-.01em}
+.hero h1 .pi{font-family:var(--mono);font-weight:700;background:var(--ink);color:var(--bg);padding:.02em .22em;border-radius:8px}
+.lede{font-size:1.18rem;max-width:44em;color:var(--muted);margin-top:14px}
+.lede strong{color:var(--ink)}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.fact{font-family:var(--mono);font-size:.8rem;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px}
+.fact b{color:var(--accent-ink)}
+.term{margin-top:28px;background:var(--code-bg);color:var(--code-ink);border-radius:var(--radius);padding:18px 20px;font-family:var(--mono);font-size:.86rem;overflow-x:auto;white-space:pre;line-height:1.7}
+.term .dim{color:var(--code-dim)} .term .g{color:#4ade80} .term .a{color:#fbbf24}
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:18px}
+@media(max-width:760px){.steps{grid-template-columns:1fr}}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.step .n{font-family:var(--mono);font-size:.78rem;color:var(--accent-ink);letter-spacing:.1em}
+.step h3{margin:6px 0 8px}
+/* code */
+.codeblock{position:relative;background:var(--code-bg);border-radius:var(--radius);margin:14px 0}
+.codeblock pre{margin:0;padding:18px 20px;overflow-x:auto;font-family:var(--mono);font-size:.82rem;line-height:1.65;color:var(--code-ink)}
+.copy{position:absolute;top:10px;right:10px;background:#292524;color:#e7e5e4;border:1px solid #44403c;border-radius:8px;font-family:var(--mono);font-size:.75rem;padding:6px 12px;cursor:pointer;min-height:2.25rem}
+.copy:hover{background:#44403c}
+.tok-k{color:#fbbf24}.tok-s{color:#86efac}.tok-c{color:#a8a29e;font-style:italic}.tok-p{color:#fca5a5}
+/* flow */
+.flowbtns{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.flowbtn{font-family:var(--mono);font-size:.82rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 14px;cursor:pointer}
+.flowbtn[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.flowpanel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+.flowpanel h3{margin-bottom:8px}
+.flowpanel code{font-family:var(--mono);font-size:.85em;background:var(--surface2);padding:.1em .4em;border-radius:5px}
+/* tabs */
+.tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--line);margin-top:16px}
+.tab{font-family:var(--sans);font-weight:600;font-size:.95rem;background:none;border:none;border-bottom:3px solid transparent;margin-bottom:-2px;padding:10px 16px;cursor:pointer;color:var(--muted)}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tabpanel{padding:20px 2px 4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.card h3{margin-bottom:8px}
+ul.tight{margin:0;padding-left:1.2em} ul.tight li{margin-bottom:6px}
+code.inl{font-family:var(--mono);font-size:.86em;background:var(--surface2);padding:.1em .4em;border-radius:5px;word-break:break-all}
+/* tables */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);margin-top:14px}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.92rem}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--mono);font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+tr:last-child td{border-bottom:none}
+td code{font-family:var(--mono);font-size:.85em;background:var(--surface2);padding:.1em .4em;border-radius:5px}
+.pill{display:inline-block;font-family:var(--mono);font-size:.72rem;border-radius:999px;padding:2px 9px;background:var(--green-bg);color:var(--green);white-space:nowrap}
+.pill.no{background:var(--red-bg);color:var(--red)}
+.pill.warn{background:var(--amber-bg);color:var(--accent-ink)}
+.filterbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.filterbar input{flex:1;min-width:200px;font:inherit;padding:9px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+/* builder */
+.builder{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-top:16px}
+.builder label{font-family:var(--mono);font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:6px}
+.builder select,.builder input[type=text]{width:100%;font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-bottom:14px}
+.builder .out{background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:14px 16px;font-family:var(--mono);font-size:.82rem;overflow-x:auto;white-space:pre-wrap;word-break:break-word;line-height:1.7}
+/* callouts */
+.callout{border-radius:var(--radius);padding:18px 20px;margin-top:14px}
+.callout.warn{background:var(--amber-bg);border:1px solid var(--line)}
+.callout.bad{background:var(--red-bg);border:1px solid var(--line)}
+.callout h3{margin-bottom:6px}
+footer{margin-top:64px;border-top:1px solid var(--line);padding-top:20px}
+footer nav{display:flex;flex-wrap:wrap;gap:6px 20px}
+footer a{padding:6px 0;display:inline-block}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <p class="kicker">dceoy/pi-action · v0.2.0 · Composite Action</p>
+  <h1><span class="pi">pi</span>-action</h1>
+  <p class="lede">Run the <strong>Pi Coding Agent</strong> inside GitHub Actions. One composite action installs Pi, loads the pinned <strong>pr-loop skills</strong>, and runs <strong><code>pi --print</code></strong> non-interactively — for general agent jobs, and for isolated, review-only pull-request reviews that post exactly one commit-bound <code>COMMENT</code>.</p>
+  <div class="facts">
+    <span class="fact">Latest <b>v0.2.0</b></span>
+    <span class="fact">License <b>AGPL-3.0</b></span>
+    <span class="fact">Runtime <b>composite · bash</b></span>
+    <span class="fact">Skills pin <b>pr-loop v1.1.6</b></span>
+    <span class="fact">Default timeout <b>60 min</b></span>
+    <span class="fact">Tests <b>bats · offline</b></span>
+  </div>
+  <div class="term" aria-label="What a run looks like in the job log"><span class="dim">$</span> pi --print --no-session --skill …/pr-review --model anthropic/claude-opus-5
+<span class="g">✓</span> skills installed from pinned pr-loop SHA <span class="a">ecbfb15…</span>
+<span class="g">✓</span> output streamed to the job log — no session persisted</div>
+</header>
+
+<section id="quickstart">
+  <p class="kicker">Quick start</p>
+  <h2>Three steps to a first run</h2>
+  <div class="steps">
+    <div class="step"><span class="n">STEP 1</span><h3>Add a provider secret</h3><p class="small">Add <code class="inl">ANTHROPIC_API_KEY</code> under <strong>Settings → Secrets and variables → Actions</strong>. Pi reads provider keys from the environment — the action itself takes no key input.</p></div>
+    <div class="step"><span class="n">STEP 2</span><h3>Create the workflow</h3><p class="small">Add <code class="inl">.github/workflows/pi.yml</code> (below). Pin both <code class="inl">actions/checkout</code> and <code class="inl">dceoy/pi-action</code> to full commit SHAs, and check out with <code class="inl">persist-credentials: false</code>.</p></div>
+    <div class="step"><span class="n">STEP 3</span><h3>Dispatch it</h3><p class="small">Run the workflow manually and pass a prompt. Pi's output appears in the job log — there is no other output channel.</p></div>
+  </div>
+  <div class="codeblock"><button class="copy" data-copy="qs">Copy</button><pre id="qs">---
+name: Pi
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  pi:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run Pi
+        uses: dceoy/pi-action@f946fc9216ab34b69f9fadeb6dd54c815cb6577f  # v0.2.0
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        with:
+          model: anthropic/claude-opus-5
+          prompt: ${{ inputs.prompt }}</pre></div>
+  <p class="small muted">Model IDs use <code class="inl">provider/model</code> form. Leave <code class="inl">model</code> empty to use Pi's default; see <code class="inl">pi --help</code> for the supported providers.</p>
+</section>
+
+<section id="flow">
+  <p class="kicker">How it works</p>
+  <h2>What the composite action does, step by step</h2>
+  <p>The action (<code class="inl">action.yml</code>) has just two steps — install, then run — but the run script (<code class="inl">scripts/run-pi.sh</code>) does the real work. Select a stage:</p>
+  <div class="flowbtns" role="group" aria-label="Execution stages">
+    <button class="flowbtn" data-flow="0" aria-pressed="true">1 · Install Pi</button>
+    <button class="flowbtn" data-flow="1" aria-pressed="false">2 · Validate inputs</button>
+    <button class="flowbtn" data-flow="2" aria-pressed="false">3 · Install skills</button>
+    <button class="flowbtn" data-flow="3" aria-pressed="false">4 · Sakura catalog</button>
+    <button class="flowbtn" data-flow="4" aria-pressed="false">5 · Execute</button>
+  </div>
+  <div class="flowpanel" id="flowPanel" aria-live="polite"></div>
+</section>
+
+<section id="modes">
+  <p class="kicker">Ways to use it</p>
+  <h2>Standard runs, review-only runs, and the reusable review workflow</h2>
+  <div class="tabs" role="tablist" aria-label="Usage modes">
+    <button class="tab" role="tab" aria-selected="true" data-tab="standard">Standard action</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="reviewonly">Review-only mode</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="reusable">Reusable pi-review.yml</button>
+  </div>
+
+  <div class="tabpanel" data-panel="standard">
+    <div class="grid2">
+      <div class="card"><h3>Full agent run</h3><ul class="tight">
+        <li>Installs <strong>all four</strong> pinned pr-loop skills: <code class="inl">issue-to-pr</code>, <code class="inl">pr-review</code>, <code class="inl">pr-feedback-triage</code>, and the composite <code class="inl">pr-loop</code>.</li>
+        <li>Uses Pi's default toolset unless you pass the <code class="inl">tools</code> allowlist — e.g. <code class="inl">read,grep,find,ls</code> for a read-only run.</li>
+        <li>The prompt is fed on <strong>stdin</strong>, so Pi never parses it as a CLI option or <code class="inl">@file</code> reference.</li>
+        <li>Runs with <code class="inl">--print --no-session</code>: one-shot, nothing persisted.</li>
+      </ul></div>
+      <div class="card"><h3>Sakura AI Engine variant</h3><p class="small">Set <code class="inl">SAKURA_AI_ENGINE_API_KEY</code> in the step environment and pick a <code class="inl">sakura/…</code> model. The action installs its bundled model catalog into Pi's <code class="inl">models.json</code> first (see the Sakura section below).</p>
+      <div class="codeblock"><pre>env:
+  SAKURA_AI_ENGINE_API_KEY: ${{ secrets.SAKURA_AI_ENGINE_API_KEY }}
+with:
+  model: sakura/gpt-oss-120b
+  prompt: Review this repository</pre></div></div>
+    </div>
+  </div>
+
+  <div class="tabpanel" data-panel="reviewonly" hidden>
+    <div class="grid2">
+      <div class="card"><h3>Isolation by construction</h3><ul class="tight">
+        <li>Enabled with <code class="inl">review-only: 'true'</code>; requires a PR URL matching <code class="inl">https://github.com/&lt;owner&gt;/&lt;repo&gt;/pull/&lt;n&gt;</code> and a frozen 40-hex head SHA, or the run fails fast.</li>
+        <li>Pi runs under a <strong>temporary HOME</strong> (with matching <code class="inl">PI_CODING_AGENT_DIR</code> and XDG dirs) that is deleted on exit — no ambient config, credentials, or state leak in.</li>
+        <li>Only the pinned <code class="inl">pr-review</code> skill is installed, and its reference files are verified to exist.</li>
+        <li>Pi is invoked with <code class="inl">--no-extensions --no-skills --no-prompt-templates --tools read,bash</code>.</li>
+      </ul></div>
+      <div class="card"><h3>What it may publish</h3><ul class="tight">
+        <li>Exactly <strong>one</strong> verified <code class="inl">COMMENT</code> review, bound to the frozen head SHA, with inline comments on changed lines when appropriate.</li>
+        <li>Never edits files, pushes commits, approves, requests changes, merges, or otherwise modifies PR state.</li>
+        <li>If commit-bound publication is unavailable or mandatory validation fails, it returns <em>unsupported</em> instead of posting.</li>
+      </ul>
+      <div class="callout warn"><h3>Not a sandbox</h3><p class="small" style="margin:0">These restrictions are not an OS sandbox or an API allowlist. Pi can still execute shell commands, and <code class="inl">pull-requests: write</code> permits more than reviews. Use only trusted workflows; never pass untrusted text as a prompt; never send confidential code or personal data.</p></div></div>
+    </div>
+  </div>
+
+  <div class="tabpanel" data-panel="reusable" hidden>
+    <p>The reusable workflow <code class="inl">pi-review.yml</code> wraps review-only mode for automatic PR reviews. It runs the pinned <code class="inl">pr-review</code> skill and posts commit-bound <code class="inl">COMMENT</code> reviews without editing code or merging PRs. It triggers on <code class="inl">opened</code> / <code class="inl">ready_for_review</code>, checks out the <strong>trusted base commit</strong> with <code class="inl">persist-credentials: false</code>, and verifies the selected provider's secret is present before running.</p>
+    <p><strong>Eligibility gate</strong> — reviews run only when <em>all</em> hold: non-draft · non-bot author · same-repository head (forks are skipped) · author association is <code class="inl">OWNER</code>, <code class="inl">MEMBER</code>, or <code class="inl">COLLABORATOR</code>. Runs for the same PR are grouped under one concurrency key without cancelling in-progress reviews.</p>
+    <div class="codeblock"><button class="copy" data-copy="rv">Copy</button><pre id="rv">name: Pi review (OpenRouter)
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: write
+  issues: read
+  actions: read
+jobs:
+  review:
+    uses: dceoy/pi-action/.github/workflows/pi-review.yml@FULL_COMMIT_SHA
+    with:
+      model: openrouter/openai/gpt-oss-120b
+    secrets:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}</pre></div>
+    <p class="small muted">Replace <code class="inl">FULL_COMMIT_SHA</code> with a reviewed <code class="inl">dceoy/pi-action</code> commit SHA. Optional <code class="inl">with</code> inputs: <code class="inl">model</code>, <code class="inl">prompt</code> (extra review focus; default “Security, correctness and regressions.”), <code class="inl">thinking</code>, <code class="inl">timeout-minutes</code>, <code class="inl">runs-on</code>. Default model: <code class="inl">sakura/preview/DeepSeek-V4.1-Flash-1017</code>.</p>
+    <div class="callout bad"><h3>Read this before enabling it</h3><p class="small" style="margin:0"><code class="inl">pull_request</code> executes PR-modified workflow YAML with secrets and write access for trusted contributors. Limit repository write access — checking out the base SHA does <strong>not</strong> prevent workflow modification.</p></div>
+  </div>
+</section>
+
+<section id="providers">
+  <p class="kicker">Models &amp; secrets</p>
+  <h2>Providers seen in the repo's own workflows</h2>
+  <p>Keys are always passed through the step/job <code class="inl">env</code> from Actions secrets — never as action inputs. The reusable review workflow validates that the key matching the model's provider prefix is configured, and fails with a clear error otherwise.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Provider prefix</th><th>Secret (env var)</th><th>Example model</th><th>Where used</th></tr></thead>
+    <tbody>
+      <tr><td><code>anthropic/</code></td><td><code>ANTHROPIC_API_KEY</code></td><td><code>anthropic/claude-opus-5</code></td><td>Quick-start direct action</td></tr>
+      <tr><td><code>sakura/</code></td><td><code>SAKURA_AI_ENGINE_API_KEY</code></td><td><code>sakura/gpt-oss-120b</code>, <code>sakura/preview/Kimi-K2.7-Code</code></td><td>Direct action + reviews (default review model is Sakura)</td></tr>
+      <tr><td><code>openrouter/</code></td><td><code>OPENROUTER_API_KEY</code></td><td><code>openrouter/openai/gpt-oss-120b</code></td><td>Reusable review workflow</td></tr>
+      <tr><td><code>google/</code></td><td><code>GEMINI_API_KEY</code></td><td><code>google/gemini-4-hydrogen</code></td><td>Reusable review workflow</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted" style="margin-top:10px">Any other Pi provider works the same way in the direct action — set its key in <code class="inl">env</code> and name the model <code class="inl">provider/model</code>. Model IDs may contain further slashes, e.g. <code class="inl">sakura/preview/Kimi-K2.7-Code</code>.</p>
+</section>
+
+<section id="sakura">
+  <p class="kicker">Sakura AI Engine</p>
+  <h2>A bundled catalog, with a curated tool-call allowlist</h2>
+  <div class="grid2">
+    <div class="card"><h3>The catalog</h3><p class="small">For <code class="inl">sakura/…</code> models the action merges its bundled catalog (<code class="inl">config/sakura-models.json</code>) into Pi's <code class="inl">models.json</code>, preserving any providers you already have. The catalog is the full registry of Sakura chat models with documented limits and capabilities; pricing is omitted. A sync workflow keeps it current.</p><p class="small">An unknown Sakura model ID fails the run before Pi starts.</p></div>
+    <div class="card"><h3>Agent runs need tool calls</h3><p class="small">Because this action always runs Pi <em>with</em> tools, only models with documented tool-call support may run. Models discovered by the sync workflow join the catalog <strong>disabled</strong> for agent runs until curated into the allowlist in <code class="inl">scripts/run-pi.sh</code>. Currently allowed:</p>
+    <ul class="tight small">
+      <li><code class="inl">gpt-oss-120b</code></li>
+      <li><code class="inl">preview/DeepSeek-V4.1-Flash-1017</code> <span class="pill">review default</span></li>
+      <li><code class="inl">preview/GLM-5.3-Flash</code></li>
+      <li><code class="inl">preview/Kimi-K2.7-Code</code></li>
+      <li><code class="inl">preview/Qwen3.6-35B-A3B</code></li>
+      <li><code class="inl">preview/gemma-4-31B-it</code></li>
+    </ul></div>
+  </div>
+</section>
+
+<section id="builder">
+  <p class="kicker">Try it</p>
+  <h2>Build the <code style="font-family:var(--mono);font-size:.8em">pi</code> invocation</h2>
+  <p>See how the inputs map onto the actual command line the run script assembles. This is illustrative — the prompt itself is delivered on stdin, not as an argument.</p>
+  <div class="builder">
+    <div class="grid2">
+      <div>
+        <label for="bMode">Mode</label>
+        <select id="bMode"><option value="standard">Standard</option><option value="review">Review-only</option></select>
+        <label for="bModel">Model</label>
+        <select id="bModel">
+          <option value="">(Pi default)</option>
+          <option>anthropic/claude-opus-5</option>
+          <option>sakura/gpt-oss-120b</option>
+          <option>sakura/preview/Kimi-K2.7-Code</option>
+          <option>openrouter/openai/gpt-oss-120b</option>
+          <option>google/gemini-4-hydrogen</option>
+        </select>
+      </div>
+      <div>
+        <label for="bThinking">Thinking</label>
+        <select id="bThinking"><option value="">(model default)</option><option>off</option><option>minimal</option><option>low</option><option>medium</option><option>high</option><option>xhigh</option><option>max</option></select>
+        <label for="bTools">Tools allowlist (standard mode only)</label>
+        <input type="text" id="bTools" placeholder="e.g. read,grep,find,ls" autocomplete="off"/>
+      </div>
+    </div>
+    <label>Assembled command</label>
+    <div class="out" id="bOut" aria-live="polite"></div>
+    <p class="small muted" id="bNote" style="margin:10px 0 0"></p>
+  </div>
+</section>
+
+<section id="inputs">
+  <p class="kicker">Reference</p>
+  <h2>All 7 action inputs</h2>
+  <div class="filterbar">
+    <input type="search" id="inputFilter" placeholder="Filter inputs — try “review”, “timeout”, “skill”…" aria-label="Filter inputs"/>
+    <span class="small muted" id="inputCount"></span>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Input</th><th>Default</th><th>Description</th></tr></thead>
+    <tbody id="inputRows">
+      <tr><td><code>prompt</code> <span class="pill warn">required</span></td><td>—</td><td>Instruction for Pi, sent in non-interactive print mode (delivered on stdin).</td></tr>
+      <tr><td><code>model</code></td><td>Pi default</td><td><code>provider/model</code> identifier, e.g. <code>anthropic/claude-opus-5</code>. Empty uses Pi's default model.</td></tr>
+      <tr><td><code>thinking</code></td><td>Model default</td><td>One of <code>off</code>, <code>minimal</code>, <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code>, <code>max</code>. Anything else fails validation.</td></tr>
+      <tr><td><code>tools</code></td><td>Pi default</td><td>Comma-separated tool allowlist, e.g. <code>read,grep,find,ls</code> for a read-only run. Ignored in review-only mode, which forces <code>read,bash</code>.</td></tr>
+      <tr><td><code>pr-loop-ref</code></td><td>Pinned SHA (<code>ecbfb15…</code>, pr-loop v1.1.6)</td><td>Full immutable 40-hex pr-loop commit SHA supplying the skills. Tags and short SHAs are rejected.</td></tr>
+      <tr><td><code>review-only</code></td><td><code>false</code></td><td>Install only the pinned <code>pr-review</code> skill, require an exact PR URL + head SHA target, and restrict the default toolset.</td></tr>
+      <tr><td><code>timeout-minutes</code></td><td><code>60</code></td><td>Maximum minutes before Pi is killed, via <code>timeout</code>/<code>gtimeout</code> when available; otherwise the run proceeds without an enforced timeout (with a warning).</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted" id="noRows" hidden style="margin-top:10px">No inputs match that filter.</p>
+</section>
+
+<section id="runtime">
+  <p class="kicker">Runtime &amp; tests</p>
+  <h2>What the runner needs — and what pinning does not freeze</h2>
+  <div class="grid2">
+    <div class="card"><h3>Runner requirements</h3><ul class="tight">
+      <li><code class="inl">curl</code> (Pi is installed from <code class="inl">https://pi.dev/install.sh</code>)</li>
+      <li>Node.js <strong>22.19+</strong> with npm (the repo's own package metadata asks for Node ≥ 22.23.4 and pnpm ≥ 11 &lt; 13)</li>
+      <li>GitHub CLI with <code class="inl">gh skill</code> support — skills are installed with <code class="inl">gh skill install dceoy/pr-loop … --pin &lt;SHA&gt;</code></li>
+      <li><code class="inl">jq</code>, additionally, for Sakura models</li>
+    </ul></div>
+    <div class="card"><h3>Pinning semantics</h3><ul class="tight">
+      <li>Pinning the <em>action</em> to a commit freezes <code class="inl">action.yml</code>, the run script, and the bundled Sakura catalog.</li>
+      <li>It does <strong>not</strong> freeze Pi itself: the action installs the <strong>latest Pi on every run</strong>, even when pinned.</li>
+      <li>Skills are the opposite: always installed from the pinned <code class="inl">pr-loop-ref</code> SHA, with the install token unset before Pi runs.</li>
+    </ul></div>
+  </div>
+  <div class="codeblock"><button class="copy" data-copy="bats">Copy</button><pre id="bats"># Offline test suite — no Pi, no network, no API key needed
+bats tests/</pre></div>
+</section>
+
+<section id="publishing">
+  <p class="kicker">Publishing</p>
+  <h2>This page</h2>
+  <p>This guide is a single self-contained HTML file, published on GitHub Pages from the <code class="inl">gh-pages</code> branch of <a href="https://github.com/dceoy/pi-action">dceoy/pi-action</a> — the same arrangement as the companion guides for <a href="https://dceoy.github.io/pr-loop/">pr-loop</a> and <a href="https://dceoy.github.io/opencode-action/">opencode-action</a>. The repository's <code class="inl">main</code> branch is untouched by the publication.</p>
+</section>
+
+<footer>
+  <nav>
+    <a href="https://github.com/dceoy/pi-action">Repository</a>
+    <a href="https://github.com/dceoy/pi-action/blob/main/action.yml">action.yml</a>
+    <a href="https://github.com/dceoy/pi-action/blob/main/.github/workflows/pi-review.yml">pi-review.yml</a>
+    <a href="https://github.com/dceoy/pi-action/blob/main/scripts/run-pi.sh">scripts/run-pi.sh</a>
+    <a href="https://github.com/dceoy/pi-action/releases/tag/v0.2.0">Release v0.2.0</a>
+    <a href="https://github.com/dceoy/pr-loop">pr-loop skills</a>
+  </nav>
+  <p class="small muted" style="margin-top:12px">Built from the live repository README, <code>action.yml</code>, <code>scripts/run-pi.sh</code>, and <code>pi-review.yml</code> at v0.2.0. pi-action is licensed AGPL-3.0.</p>
+</footer>
+
+</div>
+<script>
+(function(){
+  // ---- execution flow panels ----
+  var flows=[
+    {t:"1 · Install Pi", b:"The composite action's first step is a single line: <code>curl -fsSL https://pi.dev/install.sh | sh</code>. That means the <strong>latest Pi</strong> is installed on every run — pinning the action to a commit does not pin the agent. The run script then resolves the binary via <code>command -v pi</code>, after prepending Pi's agent <code>bin</code> directory to <code>PATH</code>."},
+    {t:"2 · Validate inputs", b:"<code>run-pi.sh</code> fails fast before doing any work: <code>prompt</code> must be non-empty; <code>pr-loop-ref</code> must be a full 40-hex SHA; <code>thinking</code> must be one of <code>off · minimal · low · medium · high · xhigh · max</code>; <code>timeout-minutes</code> must be a positive integer. In review-only mode it additionally requires <code>PR_REVIEW_URL</code> to be a canonical GitHub PR URL and <code>PR_REVIEW_HEAD_SHA</code> a 40-hex SHA."},
+    {t:"3 · Install skills", b:"Skills are fetched into a fresh temp directory with <code>gh skill install dceoy/pr-loop &lt;skill&gt; --agent pi --scope user --pin &lt;pr-loop-ref&gt;</code>, authenticated by a dedicated install token that is <strong>unset before Pi runs</strong>. A standard run installs four skills — <code>issue-to-pr</code>, <code>pr-review</code>, <code>pr-feedback-triage</code>, <code>pr-loop</code>; a review-only run installs only <code>pr-review</code> (plus a check that its three reference files exist). Every installed <code>SKILL.md</code> is verified present, and the temp directory is removed on exit."},
+    {t:"4 · Sakura catalog (sakura/* models only)", b:"If the model starts with <code>sakura/</code>, the script requires <code>jq</code> and <code>SAKURA_AI_ENGINE_API_KEY</code>, checks the model ID exists in the bundled <code>config/sakura-models.json</code>, and checks it is on the curated tool-call allowlist — otherwise the run stops with an explicit error. The catalog's <code>sakura</code> provider is then merged into Pi's <code>models.json</code>, atomically, preserving other providers."},
+    {t:"5 · Execute — pi --print", b:"The final command is <code>pi --print --no-session</code>, wrapped in <code>timeout &lt;n&gt;m</code> when <code>timeout</code>/<code>gtimeout</code> exists (a warning is logged when neither does). Each installed skill is passed with <code>--skill</code>; <code>--model</code> and <code>--thinking</code> are added only when set; <code>--tools</code> only in standard mode when provided. Review-only adds <code>--no-extensions --no-skills --no-prompt-templates --tools read,bash</code> and runs under a throwaway HOME. The prompt is piped on <strong>stdin</strong> — never parsed as an option or <code>@file</code>."}
+  ];
+  var panel=document.getElementById('flowPanel');
+  var btns=document.querySelectorAll('.flowbtn');
+  function showFlow(i){
+    panel.innerHTML='<h3>'+flows[i].t+'</h3><p style="margin:0">'+flows[i].b+'</p>';
+    btns.forEach(function(b,j){ b.setAttribute('aria-pressed', j===i?'true':'false'); });
+  }
+  btns.forEach(function(b,i){ b.addEventListener('click', function(){ showFlow(i); }); });
+  showFlow(0);
+
+  // ---- tabs ----
+  var tabs=document.querySelectorAll('.tab'), panels=document.querySelectorAll('.tabpanel');
+  tabs.forEach(function(t){
+    t.addEventListener('click', function(){
+      tabs.forEach(function(x){ x.setAttribute('aria-selected','false'); });
+      t.setAttribute('aria-selected','true');
+      panels.forEach(function(p){ p.hidden = p.getAttribute('data-panel')!==t.getAttribute('data-tab'); });
+    });
+  });
+
+  // ---- copy buttons ----
+  document.querySelectorAll('.copy').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var src=document.getElementById(btn.getAttribute('data-copy'));
+      if(!src) return;
+      var text=src.textContent;
+      function done(){ btn.textContent='Copied ✓'; setTimeout(function(){ btn.textContent='Copy'; },1600); }
+      if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done, done); }
+      else { var ta=document.createElement('textarea'); ta.value=text; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');}catch(e){} document.body.removeChild(ta); done(); }
+    });
+  });
+
+  // ---- invocation builder ----
+  var bMode=document.getElementById('bMode'), bModel=document.getElementById('bModel'),
+      bThinking=document.getElementById('bThinking'), bTools=document.getElementById('bTools'),
+      bOut=document.getElementById('bOut'), bNote=document.getElementById('bNote');
+  function build(){
+    var review=bMode.value==='review';
+    var parts=['timeout 60m pi --print --no-session'];
+    if(review) parts.push('--no-extensions --no-skills --no-prompt-templates --tools read,bash');
+    parts.push(review ? '--skill <tmp>/pr-review' : '--skill <tmp>/issue-to-pr --skill <tmp>/pr-review --skill <tmp>/pr-feedback-triage --skill <tmp>/pr-loop');
+    if(bModel.value) parts.push('--model '+bModel.value);
+    if(bThinking.value) parts.push('--thinking '+bThinking.value);
+    if(!review && bTools.value.trim()) parts.push('--tools '+bTools.value.trim());
+    bOut.textContent=parts.join(' \\\n  ')+'\n  + the prompt text, delivered on stdin';
+    bTools.disabled=review;
+    bNote.textContent = review
+      ? 'Review-only: the tools field is forced to read,bash, HOME is a temp directory deleted on exit, and PR_REVIEW_URL + PR_REVIEW_HEAD_SHA must be set in env.'
+      : (bModel.value.indexOf('sakura/')===0
+          ? 'Sakura model: SAKURA_AI_ENGINE_API_KEY must be set, and the ID must be in the bundled catalog and on the tool-call allowlist.'
+          : 'Standard run: all four pr-loop skills are installed from the pinned pr-loop-ref SHA.');
+  }
+  [bMode,bModel,bThinking].forEach(function(el){ el.addEventListener('change', build); });
+  bTools.addEventListener('input', build);
+  build();
+
+  // ---- inputs filter ----
+  var filter=document.getElementById('inputFilter'), rows=Array.prototype.slice.call(document.querySelectorAll('#inputRows tr')),
+      count=document.getElementById('inputCount'), noRows=document.getElementById('noRows');
+  function applyFilter(){
+    var q=filter.value.trim().toLowerCase(), shown=0;
+    rows.forEach(function(r){ var hit=!q || r.textContent.toLowerCase().indexOf(q)>-1; r.style.display=hit?'':'none'; if(hit) shown++; });
+    count.textContent=shown+' of '+rows.length+' inputs';
+    noRows.hidden=shown>0;
+  }
+  filter.addEventListener('input', applyFilter);
+  applyFilter();
+})();
+</script>
+</body>
+</html>
