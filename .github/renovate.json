@@ -13,6 +13,11 @@
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "automerge": true,
       "automergeType": "pr"
+    },
+    {
+      "description": "Require manual review for pr-loop pin bumps: skill renames can break standard runs and CI stubs the install",
+      "matchPackageNames": ["dceoy/pr-loop"],
+      "automerge": false
     }
   ],
   "customManagers": [
