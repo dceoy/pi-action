@@ -34,25 +34,13 @@ if [[ "${MODEL}" == sakura/* ]]; then
   # https://manual.sakura.ad.jp/cloud/ai-engine/chat-models.html
   # Only models with documented tool-call support are allowed. Sync-discovered
   # models remain unavailable for agent runs until curated into this list.
-  tool_supported_models=(
-    gpt-oss-120b
-    preview/DeepSeek-V4.1-Flash-1017
-    preview/GLM-5.3-Flash
-    preview/Kimi-K2.7-Code
-    preview/Qwen3.6-35B-A3B
-    preview/gemma-4-31B-it
-  )
-  tool_support_established=false
-  for supported_model in "${tool_supported_models[@]}"; do
-    if [[ "${model_id}" == "${supported_model}" ]]; then
-      tool_support_established=true
-      break
-    fi
-  done
-  if [[ "${tool_support_established}" == false ]]; then
-    echo "::error::Sakura model ${model_id} cannot be used for agent runs: tool-call support is not established for it, and this action always runs Pi with tools." >&2
-    exit 1
-  fi
+  case "${model_id}" in
+    gpt-oss-120b | preview/DeepSeek-V4.1-Flash-1017 | preview/GLM-5.3-Flash | preview/Kimi-K2.7-Code | preview/Qwen3.6-35B-A3B | preview/gemma-4-31B-it) ;;
+    *)
+      echo "::error::Sakura model ${model_id} cannot be used for agent runs: tool-call support is not established for it, and this action always runs Pi with tools." >&2
+      exit 1
+      ;;
+  esac
   if [[ -z "${SAKURA_AI_ENGINE_API_KEY:-}" ]]; then
     echo "::error::Configure the SAKURA_AI_ENGINE_API_KEY Actions secret." >&2
     exit 1
@@ -68,6 +56,8 @@ if [[ "${REVIEW_ONLY}" == "true" ]]; then
 fi
 export PATH="${PI_CODING_AGENT_DIR:-${HOME}/.pi/agent}/bin:${PATH}"
 pi_executable="$(command -v pi)"
+skill_dir="$(mktemp -d "${RUNNER_TEMP%/}/pi-skills.XXXXXXXX")"
+trap 'rm -rf -- "${skill_dir}"; if [[ -n "${review_home}" ]]; then rm -rf -- "${review_home}"; fi' EXIT
 if [[ "${REVIEW_ONLY}" == "true" ]]; then
   review_home="$(mktemp -d "${RUNNER_TEMP%/}/pi-review.XXXXXXXX")"
   export HOME="${review_home}"
@@ -76,10 +66,6 @@ if [[ "${REVIEW_ONLY}" == "true" ]]; then
   export XDG_DATA_HOME="${review_home}/.local/share"
   export XDG_CACHE_HOME="${review_home}/.cache"
   export XDG_STATE_HOME="${review_home}/.local/state"
-fi
-skill_dir="$(mktemp -d "${RUNNER_TEMP%/}/pi-skills.XXXXXXXX")"
-trap 'rm -rf -- "${skill_dir}"; if [[ -n "${review_home}" ]]; then rm -rf -- "${review_home}"; fi' EXIT
-if [[ "${REVIEW_ONLY}" == "true" ]]; then
   GH_TOKEN="${PR_LOOP_INSTALL_TOKEN}" gh skill install dceoy/pr-loop skills/pr-review --pin "${PR_LOOP_REF}" --dir "${skill_dir}"
   skills=(pr-review)
   for ref_file in SKILL.md references/review-lenses.md references/finding-validation.md references/github-posting.md; do
