@@ -21,7 +21,8 @@ printf '%s\n' "$@" > "${TEST_ROOT}/gh-args"
 [[ "${GH_TOKEN}" == install-token ]]
 [[ "$*" == *"--pin ${PR_LOOP_REF}"* ]]
 dir="${!#}"
-skills=(issue-to-pr pr-review pr-feedback-triage pr-loop)
+skills=(task-to-pr pr-review pr-feedback-triage pr-loop)
+if [[ "${LEGACY_SKILLS:-}" == true ]]; then skills=(issue-to-pr pr-review pr-feedback-triage pr-loop); fi
 if [[ "$*" == *skills/pr-review* ]]; then skills=(pr-review); fi
 for skill in "${skills[@]}"; do
   mkdir -p "${dir}/${skill}"
@@ -33,6 +34,9 @@ for ref in review-lenses finding-validation github-posting; do
 done
 if [[ "${MISSING_REFERENCE:-}" == true ]]; then
   rm "${dir}/pr-review/references/github-posting.md"
+fi
+if [[ -n "${MISSING_SKILL:-}" ]]; then
+  rm -rf "${dir}/${MISSING_SKILL}"
 fi
 STUB
   cat > "${TEST_ROOT}/bin/timeout" << 'STUB'
@@ -133,13 +137,31 @@ assert_cleaned_up() {
   mapfile -t args < "${TEST_ROOT}/pi-args"
   [ "${args[0]} ${args[1]}" = '--print --no-session' ]
   local i=2 skill
-  for skill in issue-to-pr pr-review pr-feedback-triage pr-loop; do
+  for skill in task-to-pr pr-review pr-feedback-triage pr-loop; do
     [ "${args[i]}" = --skill ]
     [[ "${args[i + 1]}" == "${RUNNER_TEMP}"/pi-skills.*/"${skill}" ]]
     i=$((i + 2))
   done
   [ "${args[*]:10}" = '--model provider/model --thinking high --tools read,edit' ]
   [ "${#args[@]}" -eq 16 ]
+  assert_cleaned_up
+}
+
+@test "legacy pr-loop pin falls back to issue-to-pr skill" {
+  export LEGACY_SKILLS=true
+  run_pi
+  [ "${status}" -eq 0 ]
+  mapfile -t args < "${TEST_ROOT}/pi-args"
+  [[ "${args[3]}" == "${RUNNER_TEMP}"/pi-skills.*/issue-to-pr ]]
+  assert_cleaned_up
+}
+
+@test "missing pinned skill fails with named error" {
+  export MISSING_SKILL=pr-feedback-triage
+  run_pi
+  [ "${status}" -eq 1 ]
+  [[ "${output}" == *"::error::Missing pinned skill 'pr-feedback-triage/SKILL.md'"* ]]
+  [ ! -e "${TEST_ROOT}/pi-args" ]
   assert_cleaned_up
 }
 

@@ -73,11 +73,17 @@ if [[ "${REVIEW_ONLY}" == "true" ]]; then
   done
 else
   GH_TOKEN="${PR_LOOP_INSTALL_TOKEN}" gh skill install dceoy/pr-loop --all --pin "${PR_LOOP_REF}" --dir "${skill_dir}"
-  skills=(issue-to-pr pr-review pr-feedback-triage pr-loop)
+  skills=(task-to-pr pr-review pr-feedback-triage pr-loop)
+  if [[ ! -f "${skill_dir}/task-to-pr/SKILL.md" && -f "${skill_dir}/issue-to-pr/SKILL.md" ]]; then
+    skills=(issue-to-pr pr-review pr-feedback-triage pr-loop)
+  fi
 fi
 unset PR_LOOP_INSTALL_TOKEN
 for skill in "${skills[@]}"; do
-  test -f "${skill_dir}/${skill}/SKILL.md"
+  if [[ ! -f "${skill_dir}/${skill}/SKILL.md" ]]; then
+    echo "::error::Missing pinned skill '${skill}/SKILL.md' after installing dceoy/pr-loop at ${PR_LOOP_REF}. Standard runs require pr-loop v2.0.0 or newer (task-to-pr); older pins provide issue-to-pr instead."
+    exit 1
+  fi
 done
 if [[ "${MODEL}" == sakura/* ]]; then
   agent_dir="${PI_CODING_AGENT_DIR:-${HOME}/.pi/agent}"
