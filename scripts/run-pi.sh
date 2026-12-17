@@ -73,7 +73,7 @@ if [[ "${REVIEW_ONLY}" == "true" ]]; then
   done
 else
   GH_TOKEN="${PR_LOOP_INSTALL_TOKEN}" gh skill install dceoy/pr-loop --all --pin "${PR_LOOP_REF}" --dir "${skill_dir}"
-  skills=(issue-to-pr pr-review pr-feedback-triage pr-loop)
+  skills=(task-to-pr pr-review pr-feedback-triage pr-loop)
 fi
 unset PR_LOOP_INSTALL_TOKEN
 for skill in "${skills[@]}"; do

@@ -21,7 +21,7 @@ printf '%s\n' "$@" > "${TEST_ROOT}/gh-args"
 [[ "${GH_TOKEN}" == install-token ]]
 [[ "$*" == *"--pin ${PR_LOOP_REF}"* ]]
 dir="${!#}"
-skills=(issue-to-pr pr-review pr-feedback-triage pr-loop)
+skills=(task-to-pr pr-review pr-feedback-triage pr-loop)
 if [[ "$*" == *skills/pr-review* ]]; then skills=(pr-review); fi
 for skill in "${skills[@]}"; do
   mkdir -p "${dir}/${skill}"
@@ -133,7 +133,7 @@ assert_cleaned_up() {
   mapfile -t args < "${TEST_ROOT}/pi-args"
   [ "${args[0]} ${args[1]}" = '--print --no-session' ]
   local i=2 skill
-  for skill in issue-to-pr pr-review pr-feedback-triage pr-loop; do
+  for skill in task-to-pr pr-review pr-feedback-triage pr-loop; do
     [ "${args[i]}" = --skill ]
     [[ "${args[i + 1]}" == "${RUNNER_TEMP}"/pi-skills.*/"${skill}" ]]
     i=$((i + 2))
