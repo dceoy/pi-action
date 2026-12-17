@@ -94,14 +94,7 @@ if ((${#chat_models[@]} == 0)); then
   exit 1
 fi
 
-default_model_found=false
-for model in "${chat_models[@]}"; do
-  if [[ "${model}" == "${default_model}" ]]; then
-    default_model_found=true
-    break
-  fi
-done
-if [[ "${default_model_found}" != true ]]; then
+if ! grep -qxF -- "${default_model}" < <(printf '%s\n' "${chat_models[@]}"); then
   echo "Required Sakura model ${default_model} is unavailable; refusing to update the config." >&2
   exit 1
 fi
