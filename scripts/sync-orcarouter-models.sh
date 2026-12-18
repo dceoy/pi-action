@@ -4,6 +4,8 @@ set -euo pipefail
 config_path="${1:-config/orcarouter-models.json}"
 api_base="${ORCAROUTER_API_BASE_URL:-https://api.orcarouter.ai/v1}"
 api_key="${ORCAROUTER_API_KEY:-}"
+# Must stay in sync with the pi-review workflow default model.
+default_model='deepseek/deepseek-v4.1-flash-1214-free'
 
 tmp_dir="$(mktemp -d)"
 updated_config=''
@@ -64,6 +66,11 @@ jq '
 
 if ! jq -e 'length > 0' "${free_models}" > /dev/null; then
   echo 'OrcaRouter returned no usable free chat models; refusing to update the config.' >&2
+  exit 1
+fi
+
+if ! jq -e --arg id "${default_model}" 'any(.[]; .id == $id)' "${free_models}" > /dev/null; then
+  echo "Default pi-review model ${default_model} is unavailable; update the pi-review workflow default alongside the catalog before syncing." >&2
   exit 1
 fi
 

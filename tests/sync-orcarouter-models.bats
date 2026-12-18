@@ -70,3 +70,11 @@ assert_unchanged() {
   sync_catalog
   assert_unchanged
 }
+
+@test "router-only free models without workflow default leaves catalog unchanged" {
+  export MODEL_RESPONSE='{"data":[{"id":"orcarouter/free","supported_endpoint_types":["openai","anthropic"],"router":{"builtin":true}}]}'
+  sync_catalog
+  assert_unchanged
+  [[ "${output}" == *"deepseek/deepseek-v4.1-flash-1214-free"* ]]
+  [[ "${output}" == *"pi-review"* ]]
+}
