@@ -2,7 +2,28 @@
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+orcarouter_catalog="${script_dir}/../config/orcarouter-models.json"
 sakura_catalog="${script_dir}/../config/sakura-models.json"
+
+install_provider_catalog() {
+  local provider="$1"
+  local catalog="$2"
+  local agent_dir="${PI_CODING_AGENT_DIR:-${HOME}/.pi/agent}"
+  local model_tmp
+  mkdir -p "${agent_dir}"
+  model_tmp="$(mktemp "${agent_dir}/.models.json.XXXXXXXX")"
+  if [[ -e "${agent_dir}/models.json" ]]; then
+    if ! jq --arg provider "${provider}" --slurpfile bundled "${catalog}" \
+      '.providers = ((.providers // {}) + {($provider): $bundled[0].providers[$provider]})' \
+      "${agent_dir}/models.json" > "${model_tmp}"; then
+      rm -f -- "${model_tmp}"
+      exit 1
+    fi
+  else
+    cp "${catalog}" "${model_tmp}"
+  fi
+  mv -- "${model_tmp}" "${agent_dir}/models.json"
+}
 
 if [[ -z "${PROMPT}" ]]; then
   echo "::error::The 'prompt' input is required." >&2
@@ -19,6 +40,21 @@ fi
 if [[ ! "${TIMEOUT_MINUTES}" =~ ^[1-9][0-9]*$ ]]; then
   echo "::error::timeout-minutes must be a positive integer." >&2
   exit 1
+fi
+if [[ "${MODEL}" == orcarouter/* ]]; then
+  if ! command -v jq > /dev/null 2>&1; then
+    echo "::error::jq is required for OrcaRouter models." >&2
+    exit 1
+  fi
+  model_id="${MODEL#orcarouter/}"
+  if [[ -z "${model_id}" ]] || ! jq -e --arg id "${model_id}" '.providers.orcarouter.models[] | select(.id == $id)' "${orcarouter_catalog}" > /dev/null; then
+    echo "::error::Unknown OrcaRouter model: ${model_id}" >&2
+    exit 1
+  fi
+  if [[ -z "${ORCAROUTER_API_KEY:-}" ]]; then
+    echo "::error::Configure the ORCAROUTER_API_KEY Actions secret." >&2
+    exit 1
+  fi
 fi
 if [[ "${MODEL}" == sakura/* ]]; then
   if ! command -v jq > /dev/null 2>&1; then
@@ -85,19 +121,10 @@ for skill in "${skills[@]}"; do
     exit 1
   fi
 done
-if [[ "${MODEL}" == sakura/* ]]; then
-  agent_dir="${PI_CODING_AGENT_DIR:-${HOME}/.pi/agent}"
-  mkdir -p "${agent_dir}"
-  model_tmp="$(mktemp "${agent_dir}/.models.json.XXXXXXXX")"
-  if [[ -e "${agent_dir}/models.json" ]]; then
-    if ! jq --slurpfile bundled "${sakura_catalog}" '.providers = ((.providers // {}) + {sakura: $bundled[0].providers.sakura})' "${agent_dir}/models.json" > "${model_tmp}"; then
-      rm -f -- "${model_tmp}"
-      exit 1
-    fi
-  else
-    cp "${sakura_catalog}" "${model_tmp}"
-  fi
-  mv -- "${model_tmp}" "${agent_dir}/models.json"
+if [[ "${MODEL}" == orcarouter/* ]]; then
+  install_provider_catalog orcarouter "${orcarouter_catalog}"
+elif [[ "${MODEL}" == sakura/* ]]; then
+  install_provider_catalog sakura "${sakura_catalog}"
 fi
 cmd=()
 if command -v timeout > /dev/null 2>&1; then

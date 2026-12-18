@@ -13,7 +13,7 @@ setup() {
   export MODEL="provider/model" THINKING="high" TOOLS="read,edit" TIMEOUT_MINUTES="7"
   export PR_LOOP_REF="66193c0383663b48ea144b438d7dd4a42e02b6e2"
   export REVIEW_ONLY="false" PR_LOOP_INSTALL_TOKEN="install-token"
-  unset PR_REVIEW_URL PR_REVIEW_HEAD_SHA SAKURA_AI_ENGINE_API_KEY
+  unset PR_REVIEW_URL PR_REVIEW_HEAD_SHA ORCAROUTER_API_KEY SAKURA_AI_ENGINE_API_KEY
   cat > "${TEST_ROOT}/bin/gh" << 'STUB'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -271,4 +271,45 @@ assert_cleaned_up() {
   run_pi
   [ "${status}" -eq 0 ]
   jq -e '.other and .providers.custom.name == "Custom" and .providers.sakura.name == "Sakura AI Engine"' "${TEST_ROOT}/models.json"
+}
+
+@test "OrcaRouter requires a key before external commands" {
+  export MODEL=orcarouter/deepseek/deepseek-v4.1-flash-1214-free
+  run_pi
+  assert_invalid
+}
+
+@test "OrcaRouter rejects unknown model before external commands" {
+  export MODEL=orcarouter/unknown ORCAROUTER_API_KEY=dummy-secret
+  run_pi
+  assert_invalid
+}
+
+@test "OrcaRouter installs the catalog without the secret" {
+  export MODEL=orcarouter/deepseek/deepseek-v4.1-flash-1214-free ORCAROUTER_API_KEY=dummy-secret
+  run_pi
+  [ "${status}" -eq 0 ]
+  grep -qx 'orcarouter/deepseek/deepseek-v4.1-flash-1214-free' "${TEST_ROOT}/pi-args"
+  jq -e '.providers.orcarouter | .baseUrl == "https://api.orcarouter.ai/v1" and .api == "openai-completions" and .apiKey == "$ORCAROUTER_API_KEY" and .compat.maxTokensField == "max_tokens" and any(.models[]; .id == "deepseek/deepseek-v4.1-flash-1214-free" and .contextWindow == 1048576 and .maxTokens == 384000 and .thinkingLevelMap.off == null and .thinkingLevelMap.minimal == "low")' "${TEST_ROOT}/models.json"
+  run grep -q 'dummy-secret' "${TEST_ROOT}/models.json"
+  [ "${status}" -eq 1 ]
+}
+
+@test "OrcaRouter review installs into isolated agent directory and cleans up" {
+  review_target
+  export MODEL=orcarouter/deepseek/deepseek-v4.1-flash-1214-free ORCAROUTER_API_KEY=dummy-secret
+  run_pi
+  [ "${status}" -eq 0 ]
+  jq -e '.providers.orcarouter' "${TEST_ROOT}/models.json"
+  [ ! -e "${PI_CODING_AGENT_DIR}/models.json" ]
+  assert_cleaned_up
+}
+
+@test "OrcaRouter preserves existing providers and settings" {
+  mkdir -p "${PI_CODING_AGENT_DIR}"
+  printf '%s\n' '{"other":true,"providers":{"custom":{"name":"Custom"}}}' > "${PI_CODING_AGENT_DIR}/models.json"
+  export MODEL=orcarouter/deepseek/deepseek-v4.1-flash-1214-free ORCAROUTER_API_KEY=dummy-secret
+  run_pi
+  [ "${status}" -eq 0 ]
+  jq -e '.other and .providers.custom.name == "Custom" and .providers.orcarouter.name == "OrcaRouter"' "${TEST_ROOT}/models.json"
 }

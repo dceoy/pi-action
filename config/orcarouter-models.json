@@ -1,0 +1,28 @@
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "orcarouter": {
+      "name": "OrcaRouter",
+      "baseUrl": "https://api.orcarouter.ai/v1",
+      "api": "openai-completions",
+      "apiKey": "$ORCAROUTER_API_KEY",
+      "compat": {
+        "maxTokensField": "max_tokens"
+      },
+      "models": [
+        {
+          "id": "deepseek/deepseek-v4.1-flash-1214-free",
+          "name": "deepseek/deepseek-v4.1-flash-1214-free",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "contextWindow": 1048576,
+          "maxTokens": 384000,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": "low"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -41,6 +41,21 @@ jobs:
 Pi reads provider keys from the environment. See `pi --help` for supported providers.
 Output appears in the job log.
 
+### OrcaRouter
+
+Set `ORCAROUTER_API_KEY` in the action step's environment and use
+`model: orcarouter/deepseek/deepseek-v4.1-flash-1214-free`. The action installs
+its bundled [model catalog](config/orcarouter-models.json) into Pi's
+`models.json`.
+
+```yaml
+env:
+  ORCAROUTER_API_KEY: ${{ secrets.ORCAROUTER_API_KEY }}
+with:
+  model: orcarouter/deepseek/deepseek-v4.1-flash-1214-free
+  prompt: Review this repository
+```
+
 ### Sakura AI Engine
 
 Set `SAKURA_AI_ENGINE_API_KEY` in the action step's environment and use, for
@@ -91,6 +106,27 @@ jobs:
       model: openrouter/openai/gpt-oss-120b
     secrets:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+```
+
+### OrcaRouter reviews
+
+```yaml
+name: Pi review (OrcaRouter)
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: write
+  issues: read
+  actions: read
+jobs:
+  review:
+    uses: dceoy/pi-action/.github/workflows/pi-review.yml@FULL_COMMIT_SHA
+    with:
+      model: orcarouter/deepseek/deepseek-v4.1-flash-1214-free
+    secrets:
+      ORCAROUTER_API_KEY: ${{ secrets.ORCAROUTER_API_KEY }}
 ```
 
 ### Gemini
