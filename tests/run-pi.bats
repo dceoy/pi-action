@@ -285,12 +285,23 @@ assert_cleaned_up() {
   assert_invalid
 }
 
+@test "OrcaRouter allows a non-default free model" {
+  export MODEL=orcarouter/z-ai/glm-5.3-flash-free ORCAROUTER_API_KEY=dummy-secret
+  run_pi
+  [ "${status}" -eq 0 ]
+  grep -qx 'orcarouter/z-ai/glm-5.3-flash-free' "${TEST_ROOT}/pi-args"
+}
+
 @test "OrcaRouter installs the catalog without the secret" {
   export MODEL=orcarouter/deepseek/deepseek-v4.1-flash-1214-free ORCAROUTER_API_KEY=dummy-secret
   run_pi
   [ "${status}" -eq 0 ]
   grep -qx 'orcarouter/deepseek/deepseek-v4.1-flash-1214-free' "${TEST_ROOT}/pi-args"
-  jq -e '.providers.orcarouter | .baseUrl == "https://api.orcarouter.ai/v1" and .api == "openai-completions" and .apiKey == "$ORCAROUTER_API_KEY" and .compat.maxTokensField == "max_tokens" and any(.models[]; .id == "deepseek/deepseek-v4.1-flash-1214-free" and .contextWindow == 1048576 and .maxTokens == 384000 and .thinkingLevelMap.off == null and .thinkingLevelMap.minimal == "low")' "${TEST_ROOT}/models.json"
+  jq -e '.providers.orcarouter | .baseUrl == "https://api.orcarouter.ai/v1" and .api == "openai-completions" and .apiKey == "$ORCAROUTER_API_KEY" and .compat.maxTokensField == "max_tokens"' "${TEST_ROOT}/models.json"
+  jq -e '.providers.orcarouter.models |
+    any(.[]; .id == "deepseek/deepseek-v4.1-flash-1214-free" and .contextWindow == 1048576 and .maxTokens == 384000 and .thinkingLevelMap.off == null and .thinkingLevelMap.minimal == "low") and
+    any(.[]; .id == "orcarouter/free" and .contextWindow == 1000000 and .maxTokens == 128000) and
+    any(.[]; .id == "z-ai/glm-5.3-flash-free" and .contextWindow == 1000000 and .maxTokens == 128000 and .thinkingLevelMap.off == null and .thinkingLevelMap.minimal == "low")' "${TEST_ROOT}/models.json"
   run grep -q 'dummy-secret' "${TEST_ROOT}/models.json"
   [ "${status}" -eq 1 ]
 }

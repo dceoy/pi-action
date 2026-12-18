@@ -21,6 +21,26 @@
             "off": null,
             "minimal": "low"
           }
+        },
+        {
+          "id": "orcarouter/free",
+          "name": "orcarouter/free",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "contextWindow": 1000000,
+          "maxTokens": 128000
+        },
+        {
+          "id": "z-ai/glm-5.3-flash-free",
+          "name": "z-ai/glm-5.3-flash-free",
+          "reasoning": true,
+          "input": ["text", "image"],
+          "contextWindow": 1000000,
+          "maxTokens": 128000,
+          "thinkingLevelMap": {
+            "off": null,
+            "minimal": "low"
+          }
         }
       ]
     }

@@ -43,10 +43,12 @@ Output appears in the job log.
 
 ### OrcaRouter
 
-Set `ORCAROUTER_API_KEY` in the action step's environment and use
+Set `ORCAROUTER_API_KEY` in the action step's environment and use, for example,
 `model: orcarouter/deepseek/deepseek-v4.1-flash-1214-free`. The action installs
 its bundled [model catalog](config/orcarouter-models.json) into Pi's
-`models.json`.
+`models.json`, listing OrcaRouter's free models
+(`deepseek/deepseek-v4.1-flash-1214-free`, `z-ai/glm-5.3-flash-free`, and
+`orcarouter/free`).
 
 ```yaml
 env:
@@ -85,7 +87,26 @@ It posts commit-bound `COMMENT` reviews without editing code or merging PRs.
 Add `.github/workflows/pi-review.yml` to your repository. Set the selected provider's
 Actions secret. Replace `FULL_COMMIT_SHA` with a reviewed `dceoy/pi-action` commit SHA.
 
-Uses `sakura/preview/DeepSeek-V4.1-Flash-1017` by default.
+Uses `orcarouter/deepseek/deepseek-v4.1-flash-1214-free` by default.
+
+### OrcaRouter reviews
+
+```yaml
+name: Pi review (OrcaRouter)
+on:
+  pull_request:
+    types: [opened, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: write
+  issues: read
+  actions: read
+jobs:
+  review:
+    uses: dceoy/pi-action/.github/workflows/pi-review.yml@FULL_COMMIT_SHA
+    secrets:
+      ORCAROUTER_API_KEY: ${{ secrets.ORCAROUTER_API_KEY }}
+```
 
 ### OpenRouter
 
@@ -106,27 +127,6 @@ jobs:
       model: openrouter/openai/gpt-oss-120b
     secrets:
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-```
-
-### OrcaRouter reviews
-
-```yaml
-name: Pi review (OrcaRouter)
-on:
-  pull_request:
-    types: [opened, ready_for_review]
-permissions:
-  contents: read
-  pull-requests: write
-  issues: read
-  actions: read
-jobs:
-  review:
-    uses: dceoy/pi-action/.github/workflows/pi-review.yml@FULL_COMMIT_SHA
-    with:
-      model: orcarouter/deepseek/deepseek-v4.1-flash-1214-free
-    secrets:
-      ORCAROUTER_API_KEY: ${{ secrets.ORCAROUTER_API_KEY }}
 ```
 
 ### Gemini
