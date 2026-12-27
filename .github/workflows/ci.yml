@@ -17,7 +17,7 @@ jobs:
       github.event_name == 'push'
       || github.event_name == 'pull_request'
       || github.event_name == 'workflow_dispatch'
-    uses: dceoy/gha-for-devops/.github/workflows/bats-test.yml@cacff86857024d7895e3bddfa24d4799ffa05039  # v2.3.9
+    uses: dceoy/gha-for-devops/.github/workflows/bats-test.yml@b7aa6e193a9e8f7661ca480b42a72466cebe94c3  # v2.6.0
   github-actions-lint-and-scan:
     if: >
       github.event_name == 'push'
@@ -25,9 +25,10 @@ jobs:
       || github.event_name == 'workflow_dispatch'
     permissions:
       contents: read
+      pull-requests: write
       actions: read
       security-events: write
-    uses: dceoy/gha-for-devops/.github/workflows/github-actions-lint-and-scan.yml@cacff86857024d7895e3bddfa24d4799ffa05039  # v2.3.9
+    uses: dceoy/gha-for-devops/.github/workflows/github-actions-lint-and-scan.yml@b7aa6e193a9e8f7661ca480b42a72466cebe94c3  # v2.6.0
     with:
       search-path: .github/workflows
       yamllint-search-path: .
@@ -39,7 +40,7 @@ jobs:
       github.event_name == 'push'
       || github.event_name == 'pull_request'
       || github.event_name == 'workflow_dispatch'
-    uses: dceoy/gha-for-devops/.github/workflows/markdown-lint.yml@cacff86857024d7895e3bddfa24d4799ffa05039  # v2.3.9
+    uses: dceoy/gha-for-devops/.github/workflows/markdown-lint.yml@b7aa6e193a9e8f7661ca480b42a72466cebe94c3  # v2.6.0
     with:
       search-path: .
   shell-lint:
@@ -49,7 +50,9 @@ jobs:
       || github.event_name == 'workflow_dispatch'
     permissions:
       contents: read
-    uses: dceoy/gha-for-devops/.github/workflows/shell-lint.yml@cacff86857024d7895e3bddfa24d4799ffa05039  # v2.3.9
+      pull-requests: write
+      security-events: write
+    uses: dceoy/gha-for-devops/.github/workflows/shell-lint.yml@b7aa6e193a9e8f7661ca480b42a72466cebe94c3  # v2.6.0
     with:
       search-path: .
   dependabot-auto-merge:
@@ -66,6 +69,6 @@ jobs:
       actions: read
       checks: read
       statuses: read
-    uses: dceoy/gha-for-devops/.github/workflows/dependabot-auto-merge.yml@cacff86857024d7895e3bddfa24d4799ffa05039  # v2.3.9
+    uses: dceoy/gha-for-devops/.github/workflows/dependabot-auto-merge.yml@b7aa6e193a9e8f7661ca480b42a72466cebe94c3  # v2.6.0
     with:
       unconditional: true
