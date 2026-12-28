@@ -23,7 +23,7 @@ inputs:
   pr-loop-ref:
     required: false
     description: Full immutable pr-loop commit SHA supplying the skills
-    default: 3dd0a8c89a739051df0c37b3dac99f18ace03f8a  # v2.0.4
+    default: 83ef10380c1dd99f5a3c4870a3a06b30935fe3c9  # v2.0.5
   review-only:
     required: false
     description: Install only pinned pr-review, require an exact PR target and restrict the default toolset.

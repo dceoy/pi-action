@@ -30,7 +30,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Run Pi
-        uses: dceoy/pi-action@f946fc9216ab34b69f9fadeb6dd54c815cb6577f  # v0.2.0
+        uses: dceoy/pi-action@3636d25130d67230598bbb61f1c3d851430faead  # v0.2.1
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         with:
